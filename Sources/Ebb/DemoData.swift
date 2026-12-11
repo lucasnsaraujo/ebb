@@ -5,6 +5,12 @@ import Foundation
 /// Devin and Antigravity pools; a Kimi login whose token is refused; two health-only logins.
 @MainActor
 enum DemoData {
+    /// Two logins hold a limit reset from a model launch, in the demo and the snapshots.
+    static func limitResets(for email: String, now: Date) -> LimitResets? {
+        guard ["work@example.com", "lab@example.com"].contains(email) else { return nil }
+        return LimitResets(grants: [.init(id: "launch", label: nil, resetsLeft: 1, endsAt: now + 88 * 24 * 3600)])
+    }
+
     private struct Login {
         var provider: String
         var email: String
@@ -102,9 +108,7 @@ enum DemoData {
                 planTitle: isClaude ? nil : PlanWeights.defaults[login.provider]?.first { $0.plan == login.plan }?.title
             )
             detail.healthMessage = login.message
-            if isClaude, ["work@example.com", "lab@example.com"].contains(login.email) {
-                detail.limitResets = LimitResets(grants: [.init(id: "launch", label: nil, resetsLeft: 1, endsAt: now + 88 * 24 * 3600)])
-            }
+            if isClaude { detail.limitResets = limitResets(for: login.email, now: now) }
             // One Claude login the proxy still skips though its quota is back.
             if login.email == "side@example.com" {
                 detail.isStuckInCooldown = true
