@@ -102,6 +102,9 @@ enum DemoData {
                 planTitle: isClaude ? nil : PlanWeights.defaults[login.provider]?.first { $0.plan == login.plan }?.title
             )
             detail.healthMessage = login.message
+            if isClaude, ["work@example.com", "lab@example.com"].contains(login.email) {
+                detail.limitResets = LimitResets(grants: [.init(id: "launch", label: nil, resetsLeft: 1, endsAt: now + 88 * 24 * 3600)])
+            }
             // One Claude login the proxy still skips though its quota is back.
             if login.email == "side@example.com" {
                 detail.isStuckInCooldown = true

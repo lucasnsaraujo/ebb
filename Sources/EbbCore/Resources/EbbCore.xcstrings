@@ -31,6 +31,16 @@
         }
       }
     },
+    "%@ · use by %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · use até %2$@"
+          }
+        }
+      }
+    },
     "%@, %lld percent left" : {
       "comment" : "VoiceOver, after \"Ebb\": the window and what's left of it",
       "localizations" : {
@@ -49,6 +59,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "%@: %lld limit resets expire %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %#@resets@ %3$@"
+          },
+          "substitutions" : {
+            "resets" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg limit reset expires"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg limit resets expire"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %#@resets@ %3$@"
+          },
+          "substitutions" : {
+            "resets" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg reset de limite vence"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg resets de limite vencem"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -221,6 +291,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "há %lld h"
+          }
+        }
+      }
+    },
+    "%lld limit resets left" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld limit reset left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld limit resets left"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld reset de limite restante"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld resets de limite restantes"
+                }
+              }
+            }
           }
         }
       }
@@ -1150,6 +1260,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use https: por http simples, a chave de gestão cruzaria a internet sem criptografia."
+          }
+        }
+      }
+    },
+    "Use them on claude.ai, under Settings → Usage." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use no claude.ai, em Configurações → Uso."
           }
         }
       }

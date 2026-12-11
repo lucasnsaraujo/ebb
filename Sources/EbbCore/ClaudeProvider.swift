@@ -3,9 +3,13 @@ import Foundation
 /// Claude subscriptions, through the OAuth endpoints Claude Code itself uses.
 /// Reading usage or the profile spends no quota.
 public struct ClaudeProvider: Provider {
-    private static let usageEndpoint = URL(string: "https://api.anthropic.com/api/oauth/usage")!
+    /// `cedar_ember=1` adds the login's limit resets; `skip_spend=1` leaves out spend figures, as Claude Code asks.
+    private static let usageEndpoint = URL(string: "https://api.anthropic.com/api/oauth/usage?cedar_ember=1&skip_spend=1")!
     private static let profileEndpoint = URL(string: "https://api.anthropic.com/api/oauth/profile")!
     private static let signalPrefix = "anthropic-ratelimit-unified-"
+    /// The usage endpoint fills in limit resets only for a recent Claude Code client: any other
+    /// agent, or a 1.x version, gets `ineligible_reason: "surface"`. The limits come back either way.
+    static let usageUserAgent = "claude-cli/2.1.345 (external, cli)"
 
     public init() {}
 
@@ -13,7 +17,7 @@ public struct ClaudeProvider: Provider {
     public var title: String { "Claude" }
 
     public func usageRequest(accessToken: String) -> URLRequest {
-        request(Self.usageEndpoint, accessToken: accessToken)
+        request(Self.usageEndpoint, accessToken: accessToken, userAgent: Self.usageUserAgent)
     }
 
     public func planRequest(accessToken: String) -> URLRequest {
@@ -27,6 +31,10 @@ public struct ClaudeProvider: Provider {
               let limitsData = try? JSONSerialization.data(withJSONObject: rawLimits)
         else { return nil }
         return try? UsageLimit.decodeList(from: limitsData)
+    }
+
+    public func parseLimitResets(_ data: Data) -> LimitResets? {
+        LimitResets.parse(usageBody: data)
     }
 
     /// `organization.rate_limit_tier` and `organization.subscription_status` of `GET /api/oauth/profile`.
@@ -84,7 +92,7 @@ public struct ClaudeProvider: Provider {
     /// The same two requests through the proxy, for a proxy on another machine whose auth
     /// folder is out of reach. The headers match the direct requests; the proxy fills in the token.
     public func usageCall(for login: ProxyAuthFile) -> ProxyAPICall? {
-        call(Self.usageEndpoint, for: login)
+        call(Self.usageEndpoint, for: login, userAgent: Self.usageUserAgent)
     }
 
     public func planCall(for login: ProxyAuthFile) -> ProxyAPICall? {
@@ -92,7 +100,7 @@ public struct ClaudeProvider: Provider {
     }
 
     public func readUsageCall(_ body: Data) -> UsageCallReading? {
-        parseUsage(body).map { UsageCallReading(limits: $0, planName: nil) }
+        parseUsage(body).map { UsageCallReading(limits: $0, planName: nil, limitResets: parseLimitResets(body)) }
     }
 
     /// The profile as a reading: the tier's plan name, and whether the subscription ended.
@@ -101,9 +109,9 @@ public struct ClaudeProvider: Provider {
         return UsageCallReading(limits: nil, planName: Self.planName(rateLimitTier: profile.tier), hasEndedSubscription: profile.plan == .inactive)
     }
 
-    private func call(_ url: URL, for login: ProxyAuthFile) -> ProxyAPICall? {
+    private func call(_ url: URL, for login: ProxyAuthFile, userAgent: String = "Ebb") -> ProxyAPICall? {
         guard let authIndex = login.authIndex else { return nil }
-        var request = request(url, accessToken: ProxyAPICall.tokenPlaceholder)
+        var request = request(url, accessToken: ProxyAPICall.tokenPlaceholder, userAgent: userAgent)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         return ProxyAPICall(authIndex: authIndex, method: "GET", url: url, header: request.allHTTPHeaderFields ?? [:])
     }
@@ -124,11 +132,11 @@ public struct ClaudeProvider: Provider {
         return [session] + [window("7d", kind: .weeklyAll)].compactMap { $0 }
     }
 
-    private func request(_ url: URL, accessToken: String) -> URLRequest {
+    private func request(_ url: URL, accessToken: String, userAgent: String = "Ebb") -> URLRequest {
         var request = URLRequest(url: url)
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         request.setValue("oauth-2025-04-20", forHTTPHeaderField: "anthropic-beta")
-        request.setValue("Ebb", forHTTPHeaderField: "User-Agent")
+        request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         return request
     }
 }

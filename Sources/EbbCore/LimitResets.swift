@@ -1,0 +1,76 @@
+import Foundation
+
+/// The limit resets a Claude login holds: grants Anthropic hands out (a model launch, a promotion)
+/// that refill the account's limits once each. Read from the `cedar_ember` block of
+/// `GET /api/oauth/usage?cedar_ember=1`, which the server fills only for a Claude Code client.
+/// Spending one is a claude.ai action; Anthropic refuses it to OAuth tokens.
+public struct LimitResets: Codable, Sendable, Equatable {
+    public struct Grant: Codable, Sendable, Equatable {
+        public var id: String
+        /// Anthropic's own description: "New model launch: one Fable reset for Max, …".
+        public var label: String?
+        public var resetsLeft: Int
+        public var endsAt: Date?
+
+        public init(id: String, label: String?, resetsLeft: Int, endsAt: Date?) {
+            self.id = id
+            self.label = label
+            self.resetsLeft = resetsLeft
+            self.endsAt = endsAt
+        }
+    }
+
+    public var grants: [Grant]
+
+    public init(grants: [Grant]) {
+        self.grants = grants
+    }
+
+    /// Grants with a reset left that hasn't expired, soonest expiry first.
+    public func available(at now: Date) -> [Grant] {
+        grants
+            .filter { $0.resetsLeft > 0 && ($0.endsAt.map { $0 > now } ?? true) }
+            .sorted { ($0.endsAt ?? .distantFuture) < ($1.endsAt ?? .distantFuture) }
+    }
+
+    public func count(at now: Date) -> Int {
+        available(at: now).reduce(0) { $0 + $1.resetsLeft }
+    }
+
+    /// `nil` when the usage answer has no reset block, or the server didn't open it to this client.
+    static func parse(usageBody data: Data) -> LimitResets? {
+        guard let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let block = body["cedar_ember"] as? [String: Any],
+              block["eligible"] as? Bool == true
+        else { return nil }
+        let grants = (block["grants"] as? [[String: Any]] ?? []).compactMap { grant -> Grant? in
+            guard let id = grant["id"] as? String, let left = Signals.number(grant["resets_left"]) else { return nil }
+            return Grant(
+                id: id,
+                label: grant["label"] as? String,
+                resetsLeft: Int(left),
+                endsAt: (grant["ends_at"] as? String).flatMap(UsageLimit.parseTimestamp)
+            )
+        }
+        return LimitResets(grants: grants)
+    }
+}
+
+/// How the panel names the resets a login or a pool holds.
+public enum LimitResetText {
+    /// "3 limit resets left".
+    public static func count(_ count: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        Localization.text("\(count) limit resets left", locale: locale)
+    }
+
+    /// "1 limit reset left · use by Mar 9", with the soonest expiry; `nil` with none left.
+    public static func summary(
+        _ resets: [LimitResets], now: Date, timeZone: TimeZone = .autoupdatingCurrent, locale: Locale = .autoupdatingCurrent
+    ) -> String? {
+        let count = resets.reduce(0) { $0 + $1.count(at: now) }
+        guard count > 0 else { return nil }
+        let text = Self.count(count, locale: locale)
+        guard let first = resets.compactMap({ $0.available(at: now).first?.endsAt }).min() else { return text }
+        return Localization.text("\(text) · use by \(ClockText.day(first, locale: locale, timeZone: timeZone))", locale: locale)
+    }
+}

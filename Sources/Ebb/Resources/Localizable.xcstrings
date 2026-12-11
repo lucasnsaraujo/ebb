@@ -1171,6 +1171,16 @@
         }
       }
     },
+    "Opens Settings → Usage on claude.ai. Sign in there as the account whose reset you want to use." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre Configurações → Uso no claude.ai. Entre lá com a conta cujo reset você quer usar."
+          }
+        }
+      }
+    },
     "Other ways to install" : {
       "localizations" : {
         "pt-BR" : {
@@ -1790,6 +1800,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usar Round Robin Ponderado"
+          }
+        }
+      }
+    },
+    "Use on claude.ai" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar no claude.ai"
           }
         }
       }

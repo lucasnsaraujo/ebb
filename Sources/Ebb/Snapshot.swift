@@ -284,7 +284,10 @@ enum Snapshot {
                 sessionFree: 100 - (account.limits.first { $0.kind == .session }?.usedPercent ?? 0),
                 weeklyFree: account.limits.first { $0.kind == .weeklyAll }.map { 100 - $0.usedPercent },
                 share: account.share,
-                readAt: now - 150
+                readAt: now - 150,
+                // Two logins hold a limit reset from a model launch.
+                limitResets: ["work@example.com", "lab@example.com"].contains(account.email)
+                    ? LimitResets(grants: [.init(id: "launch", label: nil, resetsLeft: 1, endsAt: now + 88 * 24 * 3600)]) : nil
             )
         }.sorted { $0.label < $1.label }
         return PoolStore(connection: connection, summary: summary, details: details, proxyReadAt: now - 150)
