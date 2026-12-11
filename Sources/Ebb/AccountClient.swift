@@ -27,7 +27,7 @@ struct AccountClient {
     /// The cache keeps only the limits; the resets wait for the next read.
     func fetchUsage(_ account: ProxyAccount) async -> AccountFetch<(limits: [UsageLimit], resets: LimitResets?)> {
         await fetch(account.provider.usageRequest(accessToken: account.accessToken)) { data in
-            account.provider.parseUsage(data).map { (($0, account.provider.parseLimitResets(data)), UsageLimit.encodeList($0)) }
+            account.provider.parseUsage(data).map { (($0, LimitResets.parse(usageBody: data)), UsageLimit.encodeList($0)) }
         }
     }
 

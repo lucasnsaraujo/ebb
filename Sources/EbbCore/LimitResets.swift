@@ -43,11 +43,8 @@ public struct LimitResets: Codable, Sendable, Equatable {
     }
 
     /// `nil` when the usage answer has no reset block, or the server didn't open it to this client.
-    static func parse(usageBody data: Data) -> LimitResets? {
-        guard let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let block = body["cedar_ember"] as? [String: Any],
-              block["eligible"] as? Bool == true
-        else { return nil }
+    public static func parse(usageBody data: Data) -> LimitResets? {
+        guard let block = Signals.object(data)?["cedar_ember"] as? [String: Any], block["eligible"] as? Bool == true else { return nil }
         let grants = (block["grants"] as? [[String: Any]] ?? []).compactMap { grant -> Grant? in
             guard let id = grant["id"] as? String, let left = Signals.number(grant["resets_left"]) else { return nil }
             return Grant(
@@ -58,6 +55,31 @@ public struct LimitResets: Codable, Sendable, Equatable {
             )
         }
         return LimitResets(grants: grants)
+    }
+}
+
+/// A login's resets and when they were read. A busy login's limits come from the proxy's headers,
+/// which carry no resets, so its usage is read for them every few hours regardless.
+public struct DatedLimitResets: Sendable, Equatable {
+    static let readInterval: TimeInterval = 3 * 60 * 60
+    /// Past this a reading is too old to show: the reset may have been spent on claude.ai since.
+    static let lifetime: TimeInterval = 12 * 60 * 60
+
+    /// `nil` when the answer had no open reset block.
+    public var resets: LimitResets?
+    public var readAt: Date
+
+    public init(resets: LimitResets?, readAt: Date) {
+        self.resets = resets
+        self.readAt = readAt
+    }
+
+    public func current(at now: Date) -> LimitResets? {
+        now.timeIntervalSince(readAt) < Self.lifetime ? resets : nil
+    }
+
+    public static func isReadDue(_ reading: DatedLimitResets?, now: Date) -> Bool {
+        reading.map { now.timeIntervalSince($0.readAt) >= readInterval } ?? true
     }
 }
 

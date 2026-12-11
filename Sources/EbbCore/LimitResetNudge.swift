@@ -29,7 +29,7 @@ public struct LimitResetNudge: Codable, Sendable, Equatable {
             let sentKey = "\(pool).\(key).\(Int(lead))"
             guard sent[sentKey] == nil else { return nil }
             sent[sentKey] = group.endsAt
-            let moment = remaining <= Self.leadTimes[1]
+            let moment = lead == Self.leadTimes.last
                 ? ExpiryNudge.moment(group.endsAt, now: now, timeZone: timeZone, locale: locale)
                 : ClockText.day(group.endsAt, locale: locale, timeZone: timeZone)
             return PoolAlert(

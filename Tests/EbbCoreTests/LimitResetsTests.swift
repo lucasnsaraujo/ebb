@@ -36,6 +36,16 @@ private func grant(_ id: String = "launch", left: Int = 1, endsIn days: Double) 
         #expect(ClaudeProvider().readUsageCall(Data(#"{"limits":[]}"#.utf8))?.limitResets == nil)
     }
 
+    /// A busy login's limits come from the proxy's headers, which carry no resets, so they're read on their own clock.
+    @Test func resetsAreReadEveryFewHoursAndOldReadingsStopShowing() {
+        let held = resets(grant(endsIn: 30))
+        #expect(DatedLimitResets.isReadDue(nil, now: now))
+        #expect(!DatedLimitResets.isReadDue(DatedLimitResets(resets: held, readAt: now - 2 * 3600), now: now))
+        #expect(DatedLimitResets.isReadDue(DatedLimitResets(resets: held, readAt: now - 4 * 3600), now: now))
+        #expect(DatedLimitResets(resets: held, readAt: now - 11 * 3600).current(at: now) == held)
+        #expect(DatedLimitResets(resets: held, readAt: now - 13 * 3600).current(at: now) == nil)
+    }
+
     @Test func spentAndExpiredResetsDontCount() {
         let held = resets(grant("spent", left: 0, endsIn: 30), grant("expired", endsIn: -1), grant("live", left: 2, endsIn: 3))
         #expect(held.count(at: now) == 2)
@@ -45,13 +55,13 @@ private func grant(_ id: String = "launch", left: Int = 1, endsIn days: Double) 
     /// Without Claude Code's user agent the server leaves the reset block closed.
     @Test func usageReadsAskForResetsAsClaudeCode() throws {
         let direct = ClaudeProvider().usageRequest(accessToken: "token")
-        #expect(direct.url?.query()?.contains("cedar_ember=1") == true)
-        #expect(direct.value(forHTTPHeaderField: "User-Agent")?.hasPrefix("claude-cli/2.") == true)
+        #expect(direct.url?.absoluteString == "https://api.anthropic.com/api/oauth/usage?cedar_ember=1&skip_spend=1")
+        #expect(direct.value(forHTTPHeaderField: "User-Agent") == "claude-cli/2.1.345 (external, cli)")
 
         let login = try #require(ProxyAuthFile.parseList(Data(#"{"files":[{"name":"a.json","type":"claude","auth_index":"7"}]}"#.utf8))?.first)
         let call = try #require(ClaudeProvider().usageCall(for: login))
-        #expect(call.url.query()?.contains("cedar_ember=1") == true)
-        #expect(call.header["User-Agent"]?.hasPrefix("claude-cli/2.") == true)
+        #expect(call.url == direct.url)
+        #expect(call.header["User-Agent"] == "claude-cli/2.1.345 (external, cli)")
     }
 }
 

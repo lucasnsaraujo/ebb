@@ -99,7 +99,7 @@ final class PoolStore {
     /// `api-call` logins, by auth file name.
     @ObservationIgnored private var callReadings: [String: DatedLimits] = [:]
     /// Claude limit resets from the latest usage read: by email when read directly, by auth file name through the proxy.
-    @ObservationIgnored private var limitResets: [String: LimitResets] = [:]
+    @ObservationIgnored private var limitResets: [String: DatedLimitResets] = [:]
     @ObservationIgnored private var callPlans: [String: String] = [:]
     @ObservationIgnored private var callStates: [String: FetchState] = [:]
     @ObservationIgnored private var callPlanStates: [String: FetchState] = [:]
@@ -308,6 +308,7 @@ final class PoolStore {
         callStates = [:]
         callPlanStates = [:]
         callReadings = [:]
+        limitResets = [:]
         callPlans = [:]
         // A login of the same name on the other proxy starts with no evidence against its plan.
         inactiveStreaks = [:]
@@ -557,7 +558,7 @@ final class PoolStore {
         guard connection.endpoint != nil, proxyReadAt != nil, let file = proxyFiles[name],
               let provider = Providers.named(file.provider), provider.usageCall(for: file) != nil,
               !file.isDisabled || retired.contains(name),
-              !ReadingChoice.hasFreshSignals(file.quota, now: now)
+              !ReadingChoice.hasFreshSignals(file.quota, now: now) || isLimitResetReadDue(name, provider: file.provider, isDisabled: file.isDisabled, now: now)
         else { return false }
         guard let last = callStates[name]?.lastAttempt else { return true }
         let age = if file.isDisabled {
@@ -573,7 +574,12 @@ final class PoolStore {
     /// Idle, paying, enabled accounts: the proxy has no recent headers for them.
     private func isUsageEligible(_ email: String, now: Date) -> Bool {
         guard let account = accounts[email], !isDisabled(account), case .paid = plans[email]?.value else { return false }
-        return !ReadingChoice.hasFreshSignals(signals(for: account), now: now)
+        return !ReadingChoice.hasFreshSignals(signals(for: account), now: now) || DatedLimitResets.isReadDue(limitResets[email], now: now)
+    }
+
+    /// A busy Claude login still gets a usage read every few hours, for the limit resets the proxy's headers don't carry.
+    private func isLimitResetReadDue(_ name: String, provider: String, isDisabled: Bool, now: Date) -> Bool {
+        provider == ClaudeProvider().proxyName && !isDisabled && DatedLimitResets.isReadDue(limitResets[name], now: now)
     }
 
     private func run(_ job: Job) async {
@@ -616,7 +622,9 @@ final class PoolStore {
         switch result {
         case let .success(reading, cacheData):
             usageReadings[email] = DatedLimits(limits: reading.limits, date: .now)
-            limitResets[email] = reading.resets
+            limitResets[email] = DatedLimitResets(resets: reading.resets, readAt: .now)
+            // Closed is not "none": it means the server no longer takes the usage read for Claude Code's.
+            if reading.resets == nil { diagnostics.record("\(diagnosticLabel(email: email)) limit resets: closed") }
             usageStates[email]?.failures = 0
             usageStates[email]?.retryNotBefore = nil
             writtenCaches[email] = cacheData
@@ -673,7 +681,10 @@ final class PoolStore {
         switch outcome {
         case let .reading(reading):
             if let limits = reading.limits { callReadings[name] = DatedLimits(limits: limits, date: .now) }
-            if kind == .usage { limitResets[name] = reading.limitResets }
+            if kind == .usage, file.provider == ClaudeProvider().proxyName {
+                limitResets[name] = DatedLimitResets(resets: reading.limitResets, readAt: .now)
+                if reading.limitResets == nil { diagnostics.record("\(diagnosticLabel(provider: file.provider, name: name)) limit resets: closed") }
+            }
             if let plan = reading.planName { callPlans[name] = plan }
             rejectedTokens.remove(name)
             self[keyPath: states][name]?.failures = 0
@@ -1011,7 +1022,7 @@ final class PoolStore {
             )
         }
         let claude = ClaudeProvider().proxyName
-        alerts += limitResetNudge.alerts(pool: claude, title: ProviderDisplay.title(claude), resets: heldLimitResets, now: now)
+        alerts += limitResetNudge.alerts(pool: claude, title: ProviderDisplay.title(claude), resets: heldLimitResets(at: now), now: now)
         if expiryNudge != nudgeBefore || limitResetNudge != resetNudgeBefore || membership != membershipBefore { saveAlertTracker() }
         guard !alerts.isEmpty else { return }
         saveAlertTracker()
@@ -1019,9 +1030,9 @@ final class PoolStore {
     }
 
     /// The resets of every enabled Claude login, however it was read.
-    private var heldLimitResets: [LimitResets] {
-        let direct = accounts.values.filter { !isDisabled($0) }.compactMap { limitResets[$0.email] }
-        let listed = listedFiles.filter { !$0.isDisabled && $0.provider == ClaudeProvider().proxyName }.compactMap { limitResets[$0.name] }
+    private func heldLimitResets(at now: Date) -> [LimitResets] {
+        let direct = accounts.values.filter { !isDisabled($0) }.compactMap { limitResets[$0.email]?.current(at: now) }
+        let listed = listedFiles.filter { !$0.isDisabled && $0.provider == ClaudeProvider().proxyName }.compactMap { limitResets[$0.name]?.current(at: now) }
         return direct + listed
     }
 
@@ -1079,7 +1090,7 @@ final class PoolStore {
                     StuckCooldown.isStuck(health: $0.health, usage: usageReadings[account.email], signalsObservedAt: $0.signalsObservedAt, now: now)
                 } ?? false,
                 authIndex: proxyFiles[account.name]?.authIndex,
-                limitResets: limitResets[account.email]
+                limitResets: limitResets[account.email]?.current(at: now)
             )
         }
         let userDisabled = disabledByUser.map { AccountDetail(email: $0.email, plan: plans[$0.email]?.value, status: .disabledByUser) }
@@ -1131,7 +1142,7 @@ final class PoolStore {
                 extraUsage: file.extraUsage(at: now),
                 isStuckInCooldown: StuckCooldown.isStuck(health: file.health, usage: callReadings[file.name], signalsObservedAt: file.signalsObservedAt, now: now),
                 authIndex: file.authIndex,
-                limitResets: limitResets[file.name]
+                limitResets: limitResets[file.name]?.current(at: now)
             )
         }
     }

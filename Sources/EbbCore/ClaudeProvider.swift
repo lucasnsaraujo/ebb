@@ -34,10 +34,6 @@ public struct ClaudeProvider: Provider {
         return try? UsageLimit.decodeList(from: limitsData)
     }
 
-    public func parseLimitResets(_ data: Data) -> LimitResets? {
-        LimitResets.parse(usageBody: data)
-    }
-
     /// `organization.rate_limit_tier` and `organization.subscription_status` of `GET /api/oauth/profile`.
     public func parsePlan(_ data: Data) -> PlanProfile? {
         guard let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -101,7 +97,7 @@ public struct ClaudeProvider: Provider {
     }
 
     public func readUsageCall(_ body: Data) -> UsageCallReading? {
-        parseUsage(body).map { UsageCallReading(limits: $0, planName: nil, limitResets: parseLimitResets(body)) }
+        parseUsage(body).map { UsageCallReading(limits: $0, planName: nil, limitResets: LimitResets.parse(usageBody: body)) }
     }
 
     /// The profile as a reading: the tier's plan name, and whether the subscription ended.
