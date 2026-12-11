@@ -11,12 +11,15 @@ public struct LimitResets: Codable, Sendable, Equatable {
         public var label: String?
         public var resetsLeft: Int
         public var endsAt: Date?
+        /// Anthropic holds the grant back for now; it can't be spent until it's lifted.
+        public var isPaused: Bool
 
-        public init(id: String, label: String?, resetsLeft: Int, endsAt: Date?) {
+        public init(id: String, label: String?, resetsLeft: Int, endsAt: Date?, isPaused: Bool = false) {
             self.id = id
             self.label = label
             self.resetsLeft = resetsLeft
             self.endsAt = endsAt
+            self.isPaused = isPaused
         }
     }
 
@@ -26,10 +29,11 @@ public struct LimitResets: Codable, Sendable, Equatable {
         self.grants = grants
     }
 
-    /// Grants with a reset left that hasn't expired, soonest expiry first.
+    /// Grants with a reset left that hasn't expired or been paused, soonest expiry first. One that
+    /// works only at a usage limit still counts: claude.ai lets it be spent once the login gets there.
     public func available(at now: Date) -> [Grant] {
         grants
-            .filter { $0.resetsLeft > 0 && ($0.endsAt.map { $0 > now } ?? true) }
+            .filter { $0.resetsLeft > 0 && !$0.isPaused && ($0.endsAt.map { $0 > now } ?? true) }
             .sorted { ($0.endsAt ?? .distantFuture) < ($1.endsAt ?? .distantFuture) }
     }
 
@@ -51,7 +55,8 @@ public struct LimitResets: Codable, Sendable, Equatable {
                 id: id,
                 label: grant["label"] as? String,
                 resetsLeft: Int(left),
-                endsAt: (grant["ends_at"] as? String).flatMap(UsageLimit.parseTimestamp)
+                endsAt: (grant["ends_at"] as? String).flatMap(UsageLimit.parseTimestamp),
+                isPaused: grant["paused"] as? Bool ?? false
             )
         }
         return LimitResets(grants: grants)
@@ -98,6 +103,10 @@ public enum LimitResetText {
         guard count > 0 else { return nil }
         let text = Self.count(count, locale: locale)
         guard let first = resets.compactMap({ $0.available(at: now).first?.endsAt }).min() else { return text }
-        return Localization.text("\(text) · use by \(ClockText.day(first, locale: locale, timeZone: timeZone))", locale: locale)
+        // On the last day a date alone reads like there's a whole day left.
+        let deadline = first.timeIntervalSince(now) <= 24 * 60 * 60
+            ? ExpiryNudge.moment(first, now: now, timeZone: timeZone, locale: locale)
+            : ClockText.day(first, locale: locale, timeZone: timeZone)
+        return Localization.text("\(text) · use by \(deadline)", locale: locale)
     }
 }

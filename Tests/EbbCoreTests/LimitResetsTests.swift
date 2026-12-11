@@ -73,6 +73,19 @@ private func grant(_ id: String = "launch", left: Int = 1, endsIn days: Double) 
         #expect(LimitResetText.summary([resets(grant(endsIn: 20))], now: now, timeZone: utc, locale: portuguese) == "1 reset de limite restante · use até 31 de dez.")
     }
 
+    /// On the last day a date alone reads like there's a whole day left.
+    @Test func theLastDayNamesTheTime() {
+        #expect(LimitResetText.summary([resets(grant(endsIn: 0.25))], now: now, timeZone: utc, locale: english) == "1 limit reset left · use by today 9:00\u{202F}PM")
+    }
+
+    @Test func aPausedResetDoesntCount() {
+        var paused = grant("paused", endsIn: 30)
+        paused.isPaused = true
+        #expect(resets(paused, grant(endsIn: 40)).count(at: now) == 1)
+        let body = #"{"limits":[],"cedar_ember":{"eligible":true,"grants":[{"id":"p","resets_left":1,"paused":true,"ends_at":"2027-03-09T07:59:00+00:00"}]}}"#
+        #expect(ClaudeProvider().readUsageCall(Data(body.utf8))?.limitResets?.count(at: now) == 0)
+    }
+
     @Test func aPoolWithoutResetsLeftShowsNothing() {
         #expect(LimitResetText.summary([resets(grant(left: 0, endsIn: 20))], now: now) == nil)
         #expect(LimitResetText.summary([], now: now) == nil)
