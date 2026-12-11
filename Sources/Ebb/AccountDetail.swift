@@ -41,6 +41,8 @@ struct AccountDetail: Identifiable, Equatable {
     var isStuckInCooldown = false
     /// The proxy's key for the login, for its `reset-quota` call.
     var authIndex: String?
+    /// Claude limit resets the login holds, from its latest usage read.
+    var limitResets: LimitResets?
 
     var id: String { provider == ClaudeProvider().proxyName ? email : "\(provider)/\(fileName ?? email)" }
 

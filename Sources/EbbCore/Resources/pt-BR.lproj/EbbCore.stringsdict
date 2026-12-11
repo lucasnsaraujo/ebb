@@ -2,6 +2,22 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>%@: %lld limit resets expire %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$@: %2$#@resets@ %3$@</string>
+		<key>resets</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%2$lld reset de limite vence</string>
+			<key>other</key>
+			<string>%2$lld resets de limite vencem</string>
+		</dict>
+	</dict>
 	<key>%lld accounts can't be read right now</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -16,6 +32,22 @@
 			<string>%lld conta não pode ser lida agora</string>
 			<key>other</key>
 			<string>%lld contas não podem ser lidas agora</string>
+		</dict>
+	</dict>
+	<key>%lld limit resets left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld reset restante</string>
+			<key>other</key>
+			<string>%lld resets restantes</string>
 		</dict>
 	</dict>
 	<key>%lld of %lld accounts at their weekly limit</key>

@@ -42,11 +42,14 @@ public struct UsageCallReading: Sendable, Equatable {
     public var planName: String?
     /// The provider said in so many words that no subscription is active.
     public var hasEndedSubscription: Bool
+    /// Claude's limit resets, when the answer carried them.
+    public var limitResets: LimitResets?
 
-    public init(limits: [UsageLimit]?, planName: String?, hasEndedSubscription: Bool = false) {
+    public init(limits: [UsageLimit]?, planName: String?, hasEndedSubscription: Bool = false, limitResets: LimitResets? = nil) {
         self.limits = limits
         self.planName = planName
         self.hasEndedSubscription = hasEndedSubscription
+        self.limitResets = limitResets
     }
 }
 

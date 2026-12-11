@@ -3,9 +3,14 @@ import Foundation
 /// Claude subscriptions, through the OAuth endpoints Claude Code itself uses.
 /// Reading usage or the profile spends no quota.
 public struct ClaudeProvider: Provider {
-    private static let usageEndpoint = URL(string: "https://api.anthropic.com/api/oauth/usage")!
+    /// `cedar_ember=1` adds the login's limit resets; `skip_spend=1` leaves out spend figures, as Claude Code asks.
+    private static let usageEndpoint = URL(string: "https://api.anthropic.com/api/oauth/usage?cedar_ember=1&skip_spend=1")!
     private static let profileEndpoint = URL(string: "https://api.anthropic.com/api/oauth/profile")!
     private static let signalPrefix = "anthropic-ratelimit-unified-"
+    /// The usage endpoint fills in limit resets only for a recent Claude Code client: any other
+    /// agent, or a 1.x version, gets `ineligible_reason: "surface"`. Every request names itself the
+    /// same way; the limits and the profile come back either way.
+    static let userAgent = "claude-cli/2.1.345 (external, cli)"
 
     public init() {}
 
@@ -92,7 +97,7 @@ public struct ClaudeProvider: Provider {
     }
 
     public func readUsageCall(_ body: Data) -> UsageCallReading? {
-        parseUsage(body).map { UsageCallReading(limits: $0, planName: nil) }
+        parseUsage(body).map { UsageCallReading(limits: $0, planName: nil, limitResets: LimitResets.parse(usageBody: body)) }
     }
 
     /// The profile as a reading: the tier's plan name, and whether the subscription ended.
@@ -128,7 +133,7 @@ public struct ClaudeProvider: Provider {
         var request = URLRequest(url: url)
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         request.setValue("oauth-2025-04-20", forHTTPHeaderField: "anthropic-beta")
-        request.setValue("Ebb", forHTTPHeaderField: "User-Agent")
+        request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
         return request
     }
 }

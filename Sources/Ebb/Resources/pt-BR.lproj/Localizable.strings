@@ -234,6 +234,8 @@
 	<string>Abrir Painel do Proxy</string>
 	<key>Opens Ebb's panel from the menu bar.</key>
 	<string>Abre o painel do Ebb na barra de menus.</string>
+	<key>Opens Settings → Usage on claude.ai. Sign in there as the account whose reset you want to use.</key>
+	<string>Abre Configurações → Uso no claude.ai. Entre lá com a conta cujo reset você quer usar.</string>
 	<key>Other ways to install</key>
 	<string>Outras formas de instalar</string>
 	<key>Out of Date</key>
@@ -358,6 +360,8 @@
 	<string>Usar URL</string>
 	<key>Use Weighted Round Robin</key>
 	<string>Usar Round Robin Ponderado</string>
+	<key>Use on claude.ai</key>
+	<string>Usar no claude.ai</string>
 	<key>Version</key>
 	<string>Versão</string>
 	<key>Week</key>

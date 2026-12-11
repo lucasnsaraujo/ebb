@@ -112,7 +112,8 @@ struct PoolPanel: View {
                 IncidentLine(text: line, page: page.pageURL)
                     .padding(.top, 10)
             }
-            AccountsDisclosure(isExpanded: showsAccounts, action: toggleAccounts)
+            // Open, the accounts list says it in full.
+            AccountsDisclosure(isExpanded: showsAccounts, limitResets: showsAccounts ? 0 : limitResetCount, action: toggleAccounts)
                 .padding(.top, 12)
             if showsAccounts {
                 let healthOnly = store.state.details.filter(\.isHealthOnly)
@@ -132,6 +133,11 @@ struct PoolPanel: View {
                     .transition(.opacity.animation(.easeInOut(duration: 0.2)))
             }
         }
+    }
+
+    /// Limit resets held across the pool's logins.
+    private var limitResetCount: Int {
+        LimitResets.count(store.state.details.filter { $0.provider == provider }.compactMap(\.limitResets), at: .now)
     }
 
     /// The height changes in one step, on purpose: the menu bar's window takes its size from this
@@ -762,6 +768,7 @@ struct GainBreakdown: View {
 
 private struct AccountsDisclosure: View {
     let isExpanded: Bool
+    let limitResets: Int
     let action: () -> Void
 
     @State private var isHovering = false
@@ -773,6 +780,10 @@ private struct AccountsDisclosure: View {
                 Text("Accounts")
                     .font(.subheadline.weight(.semibold))
                 Spacer()
+                if limitResets > 0 {
+                    LimitResetMark(count: limitResets)
+                        .help(LimitResetText.count(limitResets))
+                }
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
@@ -789,6 +800,43 @@ private struct AccountsDisclosure: View {
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.12), value: isHovering)
         .accessibilityLabel(isExpanded ? String(localized: "Hide accounts") : String(localized: "Show accounts"))
+        .accessibilityValue(limitResets > 0 ? LimitResetText.count(limitResets) : "")
+    }
+}
+
+/// A reset arrow and a count: how many limit resets a login, or the pool, holds.
+private struct LimitResetMark: View {
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 2) {
+            Image(systemName: "arrow.counterclockwise")
+                .font(.caption2.weight(.bold))
+            Text(verbatim: "\(count)")
+                .font(.caption.weight(.semibold))
+                .monospacedDigit()
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Limit resets the pool holds, and the way to spend one: claude.ai, since Anthropic refuses it to Ebb's tokens.
+private struct LimitResetLine: View {
+    let text: String
+
+    static let usagePage = URL(string: "https://claude.ai/settings/usage")!
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(text)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Link("Use on claude.ai", destination: Self.usagePage)
+                .font(.caption)
+                .help("Opens Settings → Usage on claude.ai. Sign in there as the account whose reset you want to use.")
+        }
     }
 }
 
@@ -824,6 +872,11 @@ private struct AccountsSection: View {
                 .frame(height: CGFloat(Self.visibleRows) * Self.rowPitch)
             } else {
                 rows
+            }
+            if let resets = LimitResetText.summary(details.compactMap(\.limitResets), now: .now) {
+                LimitResetLine(text: resets)
+                    .padding(.top, 2)
+                    .cascadeIn(index: details.count + healthOnly.count + 1)
             }
             let held = details.filter(\.isStuckInCooldown)
             if !held.isEmpty {
@@ -967,6 +1020,10 @@ private struct AccountRow: View {
                         .padding(.vertical, 1)
                         .background(.quaternary, in: .capsule)
                 }
+                if let resets = detail.limitResets?.count(at: .now), resets > 0 {
+                    LimitResetMark(count: resets)
+                        .foregroundStyle(.secondary)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .help(hoverLines.joined(separator: "\n"))
@@ -996,7 +1053,7 @@ private struct AccountRow: View {
     }
 
     private var hoverLines: [String] {
-        [detail.email, detail.extraUsage?.text, detail.isStuckInCooldown ? String(localized: "Still held in cooldown by CLIProxyAPI, though its quota is back") : nil]
+        [detail.email, detail.limitResets.flatMap { LimitResetText.summary([$0], now: .now) }, detail.extraUsage?.text, detail.isStuckInCooldown ? String(localized: "Still held in cooldown by CLIProxyAPI, though its quota is back") : nil]
             .compactMap { $0 }
     }
 

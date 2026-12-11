@@ -284,7 +284,8 @@ enum Snapshot {
                 sessionFree: 100 - (account.limits.first { $0.kind == .session }?.usedPercent ?? 0),
                 weeklyFree: account.limits.first { $0.kind == .weeklyAll }.map { 100 - $0.usedPercent },
                 share: account.share,
-                readAt: now - 150
+                readAt: now - 150,
+                limitResets: DemoData.limitResets(for: account.email, now: now)
             )
         }.sorted { $0.label < $1.label }
         return PoolStore(connection: connection, summary: summary, details: details, proxyReadAt: now - 150)

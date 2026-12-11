@@ -69,6 +69,7 @@
 - **What comes back, and when.** A refill line under each meter, such as "+14% · in 3 h" for the weekly window, and an optional notification when weekly capacity returns ("Claude weekly back +55%").
 - **A nudge before capacity goes to waste.** A notification once per weekly reset, when a fifth or more of a pool is about to reset unused within a day: "Claude: 40% of this week's pool resets unused tomorrow 22:00".
 - **Every account in the pool.** The accounts list shows each login's 5-hour and weekly bars, plan badge and share of the pool, plus health-only logins (API keys, providers without quota data) with their status and cooldown.
+- **Claude limit resets.** When Anthropic grants your logins limit resets (one per Max account at a model launch, for example), the accounts list marks each login that holds one and sums them up: "2 limit resets left · use by Mar 9", with a link to claude.ai's usage settings, where a reset is spent. Anthropic doesn't let other apps spend them, so Ebb only shows them. A notification goes out a week before they expire and again the day before. Ebb reads them the way Claude Code does, so the usage request names itself as Claude Code.
 - **Provider incidents.** While Claude's or OpenAI's status page reports a problem with what a pool runs on, the panel shows one line such as "Claude: degraded performance", linked to the page.
 
 ## Auto-tuned routing weights

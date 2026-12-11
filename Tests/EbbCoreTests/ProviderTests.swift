@@ -419,7 +419,7 @@ private let observed = Date(timeIntervalSince1970: 1_793_040_000)
         let claude = try claudeLogin()
         let usage = try #require(ClaudeProvider().usageCall(for: claude))
         let plan = try #require(ClaudeProvider().planCall(for: claude))
-        #expect(usage.url.absoluteString == "https://api.anthropic.com/api/oauth/usage")
+        #expect(usage.url.absoluteString == "https://api.anthropic.com/api/oauth/usage?cedar_ember=1&skip_spend=1")
         #expect(plan.url.absoluteString == "https://api.anthropic.com/api/oauth/profile")
         for call in [usage, plan] {
             #expect(call.method == "GET")

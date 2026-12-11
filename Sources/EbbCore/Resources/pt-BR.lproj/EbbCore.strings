@@ -8,6 +8,8 @@
 	<string>Cota diária do %@ prestes a acabar</string>
 	<key>%@ weekly back +%lld%%</key>
 	<string>%1$@: +%2$lld%% na cota semanal</string>
+	<key>%@ · use by %@</key>
+	<string>%1$@ · até %2$@</string>
 	<key>%@, %lld percent left</key>
 	<string>%1$@, %2$lld por cento restante</string>
 	<key>%@: %@</key>
@@ -198,6 +200,8 @@
 	<string>Menos de 10 min restantes neste ritmo</string>
 	<key>Use https: over plain http the management key would cross the internet in the clear.</key>
 	<string>Use https: por http simples, a chave de gestão cruzaria a internet sem criptografia.</string>
+	<key>Use them on claude.ai, under Settings → Usage.</key>
+	<string>Use no claude.ai, em Configurações → Uso.</string>
 	<key>Weekly</key>
 	<string>Semanal</string>
 	<key>Work started before then can still use it.</key>

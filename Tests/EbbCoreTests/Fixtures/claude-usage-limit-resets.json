@@ -1,0 +1,47 @@
+{
+  "limits": [
+    {"kind": "session", "group": "session", "percent": 6, "resets_at": "2026-12-11T16:59:59.693695+00:00", "scope": null},
+    {"kind": "weekly_all", "group": "weekly", "percent": 84, "resets_at": "2026-12-14T21:59:59.693714+00:00", "scope": null}
+  ],
+  "five_hour": {"utilization": 6.0, "resets_at": "2026-12-11T16:59:59.693695+00:00"},
+  "seven_day": {"utilization": 84.0, "resets_at": "2026-12-14T21:59:59.693714+00:00"},
+  "cedar_ember": {
+    "eligible": true,
+    "ineligible_reason": null,
+    "at_limit": true,
+    "exhausted": ["seven_day_overage_included"],
+    "grants": [
+      {
+        "id": "launch-2610-fable",
+        "label": "New model launch: one Fable reset for Max, Team Premium and Enterprise Premium",
+        "resets_total": 1,
+        "resets_left": 1,
+        "starts_at": "2026-11-09T18:00:00+00:00",
+        "ends_at": "2027-03-09T07:59:00+00:00",
+        "clears": ["five_hour", "seven_day_overage_included"],
+        "paused": false,
+        "usable_now": true,
+        "use_requires_limit": false,
+        "blocking": [],
+        "arm": null,
+        "type": "full",
+        "unavailable_reason": null,
+        "gives_back_weekly": true
+      },
+      {
+        "id": "spent-promo",
+        "label": "A promotion already used",
+        "resets_total": 1,
+        "resets_left": 0,
+        "starts_at": "2026-11-10T18:00:00+00:00",
+        "ends_at": "2026-12-10T22:00:00+00:00",
+        "type": "full"
+      }
+    ],
+    "next_grant_id": "launch-2610-fable",
+    "weekly_resets_at": "2026-12-14T22:00:00+00:00",
+    "cooldown_until": null,
+    "event_props": {"surface": "claude_code_cli", "tier": "claude_team"},
+    "paused_held": false
+  }
+}
