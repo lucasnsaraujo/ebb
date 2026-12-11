@@ -8,8 +8,9 @@ public struct ClaudeProvider: Provider {
     private static let profileEndpoint = URL(string: "https://api.anthropic.com/api/oauth/profile")!
     private static let signalPrefix = "anthropic-ratelimit-unified-"
     /// The usage endpoint fills in limit resets only for a recent Claude Code client: any other
-    /// agent, or a 1.x version, gets `ineligible_reason: "surface"`. The limits come back either way.
-    static let usageUserAgent = "claude-cli/2.1.345 (external, cli)"
+    /// agent, or a 1.x version, gets `ineligible_reason: "surface"`. Every request names itself the
+    /// same way; the limits and the profile come back either way.
+    static let userAgent = "claude-cli/2.1.345 (external, cli)"
 
     public init() {}
 
@@ -17,7 +18,7 @@ public struct ClaudeProvider: Provider {
     public var title: String { "Claude" }
 
     public func usageRequest(accessToken: String) -> URLRequest {
-        request(Self.usageEndpoint, accessToken: accessToken, userAgent: Self.usageUserAgent)
+        request(Self.usageEndpoint, accessToken: accessToken)
     }
 
     public func planRequest(accessToken: String) -> URLRequest {
@@ -92,7 +93,7 @@ public struct ClaudeProvider: Provider {
     /// The same two requests through the proxy, for a proxy on another machine whose auth
     /// folder is out of reach. The headers match the direct requests; the proxy fills in the token.
     public func usageCall(for login: ProxyAuthFile) -> ProxyAPICall? {
-        call(Self.usageEndpoint, for: login, userAgent: Self.usageUserAgent)
+        call(Self.usageEndpoint, for: login)
     }
 
     public func planCall(for login: ProxyAuthFile) -> ProxyAPICall? {
@@ -109,9 +110,9 @@ public struct ClaudeProvider: Provider {
         return UsageCallReading(limits: nil, planName: Self.planName(rateLimitTier: profile.tier), hasEndedSubscription: profile.plan == .inactive)
     }
 
-    private func call(_ url: URL, for login: ProxyAuthFile, userAgent: String = "Ebb") -> ProxyAPICall? {
+    private func call(_ url: URL, for login: ProxyAuthFile) -> ProxyAPICall? {
         guard let authIndex = login.authIndex else { return nil }
-        var request = request(url, accessToken: ProxyAPICall.tokenPlaceholder, userAgent: userAgent)
+        var request = request(url, accessToken: ProxyAPICall.tokenPlaceholder)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         return ProxyAPICall(authIndex: authIndex, method: "GET", url: url, header: request.allHTTPHeaderFields ?? [:])
     }
@@ -132,11 +133,11 @@ public struct ClaudeProvider: Provider {
         return [session] + [window("7d", kind: .weeklyAll)].compactMap { $0 }
     }
 
-    private func request(_ url: URL, accessToken: String, userAgent: String = "Ebb") -> URLRequest {
+    private func request(_ url: URL, accessToken: String) -> URLRequest {
         var request = URLRequest(url: url)
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         request.setValue("oauth-2025-04-20", forHTTPHeaderField: "anthropic-beta")
-        request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+        request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
         return request
     }
 }
