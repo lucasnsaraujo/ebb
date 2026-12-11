@@ -36,7 +36,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · use até %2$@"
+            "value" : "%1$@ · até %2$@"
           }
         }
       }
@@ -321,13 +321,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld reset de limite restante"
+                  "value" : "%lld reset restante"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld resets de limite restantes"
+                  "value" : "%lld resets restantes"
                 }
               }
             }

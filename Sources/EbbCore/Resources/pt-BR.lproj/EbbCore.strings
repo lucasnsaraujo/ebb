@@ -9,7 +9,7 @@
 	<key>%@ weekly back +%lld%%</key>
 	<string>%1$@: +%2$lld%% na cota semanal</string>
 	<key>%@ · use by %@</key>
-	<string>%1$@ · use até %2$@</string>
+	<string>%1$@ · até %2$@</string>
 	<key>%@, %lld percent left</key>
 	<string>%1$@, %2$lld por cento restante</string>
 	<key>%@: %@</key>

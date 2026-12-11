@@ -70,7 +70,7 @@ private func grant(_ id: String = "launch", left: Int = 1, endsIn days: Double) 
         let held = [resets(grant(endsIn: 90)), resets(grant(left: 2, endsIn: 20), grant("spent", left: 0, endsIn: 5))]
         #expect(LimitResetText.summary(held, now: now, timeZone: utc, locale: english) == "3 limit resets left · use by Dec 31")
         #expect(LimitResetText.summary([resets(grant(endsIn: 20))], now: now, timeZone: utc, locale: english) == "1 limit reset left · use by Dec 31")
-        #expect(LimitResetText.summary([resets(grant(endsIn: 20))], now: now, timeZone: utc, locale: portuguese) == "1 reset de limite restante · use até 31 de dez.")
+        #expect(LimitResetText.summary([resets(grant(endsIn: 20))], now: now, timeZone: utc, locale: portuguese) == "1 reset restante · até 31 de dez.")
     }
 
     /// On the last day a date alone reads like there's a whole day left.
