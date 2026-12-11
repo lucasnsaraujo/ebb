@@ -37,6 +37,11 @@ public struct LimitResets: Codable, Sendable, Equatable {
         available(at: now).reduce(0) { $0 + $1.resetsLeft }
     }
 
+    /// Resets left across several logins.
+    public static func count(_ resets: [LimitResets], at now: Date) -> Int {
+        resets.reduce(0) { $0 + $1.count(at: now) }
+    }
+
     /// `nil` when the usage answer has no reset block, or the server didn't open it to this client.
     static func parse(usageBody data: Data) -> LimitResets? {
         guard let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -67,7 +72,7 @@ public enum LimitResetText {
     public static func summary(
         _ resets: [LimitResets], now: Date, timeZone: TimeZone = .autoupdatingCurrent, locale: Locale = .autoupdatingCurrent
     ) -> String? {
-        let count = resets.reduce(0) { $0 + $1.count(at: now) }
+        let count = LimitResets.count(resets, at: now)
         guard count > 0 else { return nil }
         let text = Self.count(count, locale: locale)
         guard let first = resets.compactMap({ $0.available(at: now).first?.endsAt }).min() else { return text }

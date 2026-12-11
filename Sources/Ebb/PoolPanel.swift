@@ -137,7 +137,7 @@ struct PoolPanel: View {
 
     /// Limit resets held across the pool's logins.
     private var limitResetCount: Int {
-        store.state.details.filter { $0.provider == provider }.reduce(0) { $0 + ($1.limitResets?.count(at: .now) ?? 0) }
+        LimitResets.count(store.state.details.filter { $0.provider == provider }.compactMap(\.limitResets), at: .now)
     }
 
     /// The height changes in one step, on purpose: the menu bar's window takes its size from this
